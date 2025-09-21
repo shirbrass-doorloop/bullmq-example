@@ -1,0 +1,45 @@
+{
+  "name": "bullmq-example",
+  "version": "1.0.0",
+  "description": "Simple BullMQ example in TypeScript",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "producer": "ts-node src/producer.ts",
+    "worker": "ts-node src/worker.ts",
+    "bulk-producer": "ts-node src/bulk-producer.ts",
+    "multi-worker": "ts-node src/multi-worker.ts",
+    "monitor": "ts-node src/monitor.ts",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up",
+    "docker:down": "docker-compose down",
+    "docker:demo": "docker-compose --profile demo up",
+    "docker:producer": "docker-compose up redis producer",
+    "docker:workers": "docker-compose up redis worker",
+    "docker:scale": "docker-compose --profile scale up --build",
+    "docker:scale-test": "docker-compose up redis bullboard multi-worker && docker-compose --profile scale run bulk-producer",
+    "docker:dashboard": "docker-compose up redis bullboard",
+    "docker:logs": "docker-compose logs -f",
+    "docker:clean": "docker-compose down -v && docker system prune -f"
+  },
+  "keywords": [
+    "bullmq",
+    "redis",
+    "queue",
+    "typescript"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "bullmq": "^5.12.0",
+    "ioredis": "^5.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.5.0"
+  },
+  "packageManager": "pnpm@10.15.1+sha512.34e538c329b5553014ca8e8f4535997f96180a1d0f614339357449935350d924e22f8614682191264ec33d1462ac21561aff97f6bb18065351c162c7e8f6de67"
+}

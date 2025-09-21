@@ -1,0 +1,115 @@
+services:
+  # Redis service - required for BullMQ
+  redis:
+    image: redis:7-alpine
+    container_name: bullmq-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Producer service - adds jobs to the queue
+  producer:
+    build: .
+    container_name: bullmq-producer
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - NODE_ENV=production
+    command: ["node", "dist/producer.js"]
+    restart: "no"  # Run once and exit
+
+  # Bulk producer service - adds many jobs for scale testing
+  bulk-producer:
+    build: .
+    container_name: bullmq-bulk-producer
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - NODE_ENV=production
+      - EMAIL_JOBS=500
+      - IMAGE_JOBS=200
+      - DATA_JOBS=100
+    command: ["node", "dist/bulk-producer.js"]
+    restart: "no"  # Run once and exit
+    profiles:
+      - scale  # Only run when specifically requested
+
+  # Worker service - processes jobs from the queue
+  worker:
+    build: .
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - NODE_ENV=production
+      - WORKER_CONCURRENCY=5
+    command: ["node", "dist/worker.js"]
+    restart: unless-stopped
+    deploy:
+      replicas: 3  # Run 3 worker instances for basic jobs
+
+  # Multi-worker service - processes all job types
+  multi-worker:
+    build: .
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - NODE_ENV=production
+      - WORKER_CONCURRENCY=8
+    command: ["node", "dist/multi-worker.js"]
+    restart: unless-stopped
+    deploy:
+      replicas: 4  # Run 4 multi-worker instances
+
+  # Demo service - runs the complete example
+  demo:
+    build: .
+    container_name: bullmq-demo
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - NODE_ENV=production
+    command: ["node", "dist/index.js"]
+    restart: unless-stopped
+    profiles:
+      - demo  # Only run when specifically requested
+
+  # BullMQ Board - Web UI for monitoring queues
+  bullboard:
+    image: deadly0/bull-board
+    container_name: bullmq-board
+    ports:
+      - "3000:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      - REDIS_DB=0
+    restart: unless-stopped
+
+volumes:
+  redis_data:
